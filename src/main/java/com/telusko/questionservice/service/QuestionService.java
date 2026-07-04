@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 public class QuestionService {
@@ -77,13 +78,33 @@ public class QuestionService {
     }
 
     public ResponseEntity<List<QuestionWrapper>> getQuestionsFromId(List<Integer> questionIds) {
-        List<QuestionWrapper> questionWrapperList = new ArrayList<QuestionWrapper>();
+//        List<QuestionWrapper> questionWrapperList = new ArrayList<QuestionWrapper>();
+//
+//        for (Integer questionId : questionIds) {
+//            Question curQn = questiondao.findById(questionId).get();
+//            QuestionWrapper qw = new QuestionWrapper(curQn.getId(),curQn.getQuestionTitle(),curQn.getOption1(),curQn.getOption2(),curQn.getOption3(),curQn.getOption4());
+//            questionWrapperList.add(qw);
+//        }
 
-        for (Integer questionId : questionIds) {
-            Question curQn = questiondao.findById(questionId).get();
-            QuestionWrapper qw = new QuestionWrapper(curQn.getId(),curQn.getQuestionTitle(),curQn.getOption1(),curQn.getOption2(),curQn.getOption3(),curQn.getOption4());
-            questionWrapperList.add(qw);
-        }
+        // Question curQn = questiondao.findById(questionId).get();
+        // Calling .get() immediately after .findById() forces the JVM to assume the record
+        // must be there, which blows up if an ID is missing or deleted.
+        // Rewrite the loop using isPresent() checks to avoid this, and use streams to make it more concise.
+
+        List<QuestionWrapper> questionWrapperList=questionIds
+                .stream()
+                .map(questiondao::findById)
+                .filter(Optional::isPresent)
+                .map(Optional::get)
+                .map(curQn -> new QuestionWrapper(
+                        curQn.getId(),
+                        curQn.getQuestionTitle(),
+                        curQn.getOption1(),
+                        curQn.getOption2(),
+                        curQn.getOption3(),
+                        curQn.getOption4()
+                ))
+                .collect(Collectors.toList());
 
         return new ResponseEntity<>(questionWrapperList,HttpStatus.OK);
     }
